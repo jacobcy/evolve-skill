@@ -1,0 +1,48 @@
+version: "3.8"
+
+services:
+  evolve-skill:
+    build: .
+    image: evolve-skill:latest
+    container_name: evolve-skill
+    restart: unless-stopped
+
+    volumes:
+      # Docker socket for container management
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # Persistent data
+      - evolve_data:/app/shared
+      # Configuration (optional, can use env vars instead)
+      - ./config:/app/config:ro
+
+    environment:
+      # Target container to monitor
+      - TARGET_CONTAINER=${TARGET_CONTAINER:-openclaw}
+
+      # Economy settings
+      - INITIAL_GRANT=${INITIAL_GRANT:-100}
+      - SURVIVAL_COST_PER_HOUR=${SURVIVAL_COST_PER_HOUR:-0.5}
+
+      # Evolution triggers
+      - EVOLUTION_DAYS=${EVOLUTION_DAYS:-7}
+      - EVOLUTION_ERROR_THRESHOLD=${EVOLUTION_ERROR_THRESHOLD:-10}
+
+      # Notifications
+      - NOTIFICATIONS_ENABLED=${NOTIFICATIONS_ENABLED:-false}
+      - WEBHOOK_URL=${WEBHOOK_URL:-}
+      - WEBHOOK_SECRET=${WEBHOOK_SECRET:-}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
+
+    ports:
+      - "8000:8000"  # Dashboard
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  evolve_data:
