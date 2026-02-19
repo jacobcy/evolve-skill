@@ -1,0 +1,43 @@
+# OpenClaw Evolution - Main Settings Configuration
+# Copy this file to settings.yaml and configure for your environment
+
+# Target container configuration
+target_container:
+  name: ${TARGET_CONTAINER:-openclaw}
+  network: ${CONTAINER_NETWORK:-bridge}
+  restart_policy: unless-stopped
+
+# Economy settings for Digital Life System
+economy:
+  # Initial tokens granted to new generation
+  initial_grant: 100.0
+  # Cost per hour of survival
+  survival_cost_per_hour: 0.5
+  # Balance threshold for bankruptcy warning
+  low_balance_threshold: 10.0
+  # Balance threshold for critical warning
+  critical_balance_threshold: 1.0
+
+# Evolution trigger settings
+evolution:
+  # Maximum days before time-based evolution
+  days: 7
+  # Error count threshold for failure-based evolution
+  error_threshold: 10
+  # Health score threshold for stuck detection (0.0 - 1.0)
+  health_threshold: 0.3
+  # Idle hours threshold for stuck detection
+  idle_hours_threshold: 24
+
+# Polling and monitoring intervals (seconds)
+polling:
+  # Main evolution check loop
+  main_interval: 60
+  # Health monitoring check
+  health_check_interval: 30
+  # Economy charge interval (hourly = 3600)
+  economy_charge_interval: 3600
+
+# Notifications (set to true to enable)
+notifications:
+  enabled: ${NOTIFICATIONS_ENABLED:-false}

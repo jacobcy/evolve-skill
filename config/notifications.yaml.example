@@ -1,0 +1,92 @@
+# OpenClaw Evolution - Notification Configuration
+# Copy this file to notifications.yaml and configure for your environment
+
+# Webhook notifications (generic HTTP POST)
+webhook:
+  enabled: true
+  url: ${WEBHOOK_URL:-}
+  headers:
+    Authorization: Bearer ${WEBHOOK_SECRET:-}
+  timeout: 10
+  events:
+    - evolution_triggered
+    - evolution_success
+    - evolution_failed
+    - health_stuck
+    - balance_critical
+
+# Telegram bot notifications
+telegram:
+  enabled: false
+  bot_token: ${TELEGRAM_BOT_TOKEN:-}
+  chat_id: ${TELEGRAM_CHAT_ID:-}
+  timeout: 10
+  events:
+    - health_stuck
+    - evolution_failed
+    - balance_critical
+
+# Email notifications via SMTP
+email:
+  enabled: false
+  smtp_host: ${SMTP_HOST:-localhost}
+  smtp_port: ${SMTP_PORT:-587}
+  smtp_user: ${SMTP_USER:-}
+  smtp_password: ${SMTP_PASSWORD:-}
+  use_tls: true
+  from_address: ${EMAIL_FROM:-noreply@openclaw.local}
+  to_addresses:
+    - ${ADMIN_EMAIL:-admin@example.com}
+  events:
+    - health_stuck
+    - evolution_failed
+    - container_down
+
+# Slack webhook notifications
+slack:
+  enabled: false
+  webhook_url: ${SLACK_WEBHOOK_URL:-}
+  channel: ${SLACK_CHANNEL:-#openclaw-alerts}
+  username: OpenClaw Bot
+  events:
+    - evolution_triggered
+    - evolution_success
+    - evolution_failed
+
+# Rate limiting for all notifications
+rate_limiting:
+  enabled: true
+  rate_limit_minutes: 5
+  bypass_for_critical: true
+
+# Event routing - which channels receive which events
+# Not used if event_routing is empty - all channels get all events
+event_routing:
+  health_stuck:
+    - webhook
+    - telegram
+    - email
+  health_declining:
+    - webhook
+    - telegram
+  balance_critical:
+    - webhook
+    - telegram
+    - email
+  balance_low:
+    - telegram
+  evolution_triggered:
+    - webhook
+    - telegram
+  evolution_success:
+    - webhook
+  evolution_failed:
+    - webhook
+    - telegram
+    - email
+  container_down:
+    - webhook
+    - telegram
+    - email
+  idle_too_long:
+    - telegram
