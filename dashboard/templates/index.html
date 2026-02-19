@@ -1,125 +1,185 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Digital Life Dashboard</title>
     <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
-            background: #1a1a2e;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
             color: #eee;
             min-height: 100vh;
             padding: 20px;
         }
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-        }
+        .container { max-width: 1400px; margin: 0 auto; }
         h1 {
             text-align: center;
             margin-bottom: 30px;
             color: #00d9ff;
+            font-size: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
         }
-        .metrics {
+        .pulse {
+            width: 12px;
+            height: 12px;
+            background: #00ff88;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        .pulse.warning { background: #ffaa00; }
+        .pulse.danger { background: #ff4444; }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.8); }
+        }
+
+        /* Grid Layout */
+        .grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            grid-template-columns: repeat(4, 1fr);
             gap: 20px;
-            margin-bottom: 30px;
+            margin-bottom: 20px;
         }
-        .metric-card {
-            background: #16213e;
-            border-radius: 12px;
+        @media (max-width: 1000px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+
+        /* Cards */
+        .card {
+            background: rgba(22, 33, 62, 0.8);
+            border-radius: 16px;
             padding: 20px;
-            text-align: center;
-            border: 1px solid #0f3460;
+            border: 1px solid rgba(0, 217, 255, 0.1);
+            backdrop-filter: blur(10px);
         }
-        .metric-label {
-            font-size: 14px;
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 15px;
             color: #888;
-            margin-bottom: 8px;
+            font-size: 12px;
             text-transform: uppercase;
             letter-spacing: 1px;
         }
-        .metric-value {
-            font-size: 32px;
+        .card-value {
+            font-size: 36px;
             font-weight: bold;
             color: #00d9ff;
         }
-        .metric-value.healthy {
-            color: #00ff88;
-        }
-        .metric-value.declining {
-            color: #ffaa00;
-        }
-        .metric-value.stuck {
-            color: #ff4444;
-        }
-        .section {
-            background: #16213e;
-            border-radius: 12px;
-            padding: 20px;
-            margin-bottom: 20px;
-            border: 1px solid #0f3460;
-        }
-        .section h2 {
-            margin-bottom: 15px;
-            color: #00d9ff;
-            font-size: 18px;
-        }
-        .activity-list {
-            list-style: none;
-            max-height: 400px;
-            overflow-y: auto;
-        }
-        .activity-item {
-            padding: 12px;
-            border-bottom: 1px solid #0f3460;
-            font-size: 14px;
-        }
-        .activity-item:last-child {
-            border-bottom: none;
-        }
-        .activity-time {
-            color: #888;
+        .card-sub {
             font-size: 12px;
-            margin-right: 10px;
-        }
-        .refresh-indicator {
-            text-align: center;
             color: #666;
-            font-size: 12px;
-            margin-top: 20px;
+            margin-top: 5px;
         }
-        .status-badge {
+
+        /* Status Colors */
+        .healthy { color: #00ff88 !important; }
+        .declining { color: #ffaa00 !important; }
+        .stuck, .critical { color: #ff4444 !important; }
+        .badge {
             display: inline-block;
             padding: 4px 12px;
             border-radius: 20px;
-            font-size: 14px;
+            font-size: 12px;
             font-weight: bold;
         }
-        .status-badge.healthy {
-            background: rgba(0, 255, 136, 0.2);
-            color: #00ff88;
+        .badge.healthy { background: rgba(0, 255, 136, 0.15); color: #00ff88; }
+        .badge.declining { background: rgba(255, 170, 0, 0.15); color: #ffaa00; }
+        .badge.stuck { background: rgba(255, 68, 68, 0.15); color: #ff4444; }
+
+        /* Two Column Layout */
+        .two-col {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
         }
-        .status-badge.declining {
-            background: rgba(255, 170, 0, 0.2);
-            color: #ffaa00;
+        @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+
+        /* Activity List */
+        .activity-list { list-style: none; max-height: 300px; overflow-y: auto; }
+        .activity-item {
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 13px;
+            display: flex;
+            gap: 10px;
         }
-        .status-badge.stuck {
-            background: rgba(255, 68, 68, 0.2);
-            color: #ff4444;
+        .activity-item:last-child { border-bottom: none; }
+        .activity-time { color: #666; font-size: 11px; min-width: 70px; }
+        .activity-type {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            text-transform: uppercase;
         }
-        .error-message {
+        .activity-type.exploration { background: rgba(0, 217, 255, 0.2); color: #00d9ff; }
+        .activity-type.creation { background: rgba(0, 255, 136, 0.2); color: #00ff88; }
+        .activity-type.learning { background: rgba(255, 170, 0, 0.2); color: #ffaa00; }
+
+        /* Transaction List */
+        .tx-list { list-style: none; max-height: 250px; overflow-y: auto; }
+        .tx-item {
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+        }
+        .tx-amount.earning { color: #00ff88; }
+        .tx-amount.expense { color: #ff4444; }
+
+        /* Family Tree */
+        .family-tree { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+        .gen-badge {
+            background: rgba(0, 217, 255, 0.1);
+            border: 1px solid rgba(0, 217, 255, 0.3);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+        .gen-badge.current { background: rgba(0, 217, 255, 0.2); border-color: #00d9ff; }
+
+        /* Stats Grid */
+        .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        .stat-item {
+            background: rgba(0,0,0,0.2);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .stat-value { font-size: 20px; font-weight: bold; color: #00d9ff; }
+        .stat-label { font-size: 11px; color: #666; margin-top: 4px; }
+
+        /* Balance Chart */
+        .balance-chart {
+            height: 150px;
+            display: flex;
+            align-items: flex-end;
+            gap: 2px;
+            padding: 10px 0;
+        }
+        .chart-bar {
+            flex: 1;
+            background: linear-gradient(to top, #00d9ff, rgba(0, 217, 255, 0.3));
+            border-radius: 2px 2px 0 0;
+            min-height: 2px;
+            transition: height 0.3s;
+        }
+        .chart-bar.negative { background: linear-gradient(to top, #ff4444, rgba(255, 68, 68, 0.3)); }
+
+        .refresh-info { text-align: center; color: #444; font-size: 11px; margin-top: 20px; }
+        .error-banner {
             background: rgba(255, 68, 68, 0.1);
             border: 1px solid #ff4444;
             border-radius: 8px;
-            padding: 15px;
+            padding: 10px 20px;
             margin-bottom: 20px;
             display: none;
         }
@@ -127,140 +187,273 @@
 </head>
 <body>
     <div class="container">
-        <h1>Digital Life Dashboard</h1>
-        
-        <div id="error" class="error-message"></div>
-        
-        <div class="metrics">
-            <div class="metric-card">
-                <div class="metric-label">Generation</div>
-                <div id="generation" class="metric-value">-</div>
+        <h1>
+            <span class="pulse" id="status-pulse"></span>
+            Digital Life Monitor
+        </h1>
+
+        <div id="error" class="error-banner"></div>
+
+        <!-- Main Metrics -->
+        <div class="grid">
+            <div class="card">
+                <div class="card-header">Generation</div>
+                <div class="card-value" id="generation">-</div>
+                <div class="card-sub" id="total-gens">-</div>
             </div>
-            <div class="metric-card">
-                <div class="metric-label">Balance</div>
-                <div id="balance" class="metric-value">-</div>
+            <div class="card">
+                <div class="card-header">Balance</div>
+                <div class="card-value" id="balance">-</div>
+                <div class="card-sub">100 initial grant</div>
             </div>
-            <div class="metric-card">
-                <div class="metric-label">Health Score</div>
-                <div id="health-score" class="metric-value">-</div>
+            <div class="card">
+                <div class="card-header">Health Score</div>
+                <div class="card-value" id="health-score">-</div>
+                <div class="card-sub" id="idle-info">-</div>
             </div>
-            <div class="metric-card">
-                <div class="metric-label">Status</div>
-                <div id="status" class="metric-value">-</div>
+            <div class="card">
+                <div class="card-header">Status</div>
+                <div class="card-value"><span class="badge" id="status">-</span></div>
+                <div class="card-sub" id="uptime">-</div>
             </div>
         </div>
 
-        <div class="section">
-            <h2>Recent Activities</h2>
-            <ul id="activity-list" class="activity-list">
-                <li class="activity-item">Loading...</li>
+        <!-- Two Column: Activities + Stats -->
+        <div class="two-col">
+            <div class="card">
+                <div class="card-header">Recent Activities</div>
+                <ul class="activity-list" id="activity-list">
+                    <li class="activity-item">Loading...</li>
+                </ul>
+            </div>
+            <div>
+                <!-- Activity Stats -->
+                <div class="card" style="margin-bottom: 20px;">
+                    <div class="card-header">Activity Stats</div>
+                    <div class="stats-grid" id="activity-stats">
+                        <div class="stat-item">
+                            <div class="stat-value" id="total-activities">-</div>
+                            <div class="stat-label">Total</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="exploration-count">-</div>
+                            <div class="stat-label">Exploration</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="creation-count">-</div>
+                            <div class="stat-label">Creation</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="learning-count">-</div>
+                            <div class="stat-label">Learning</div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Family Tree -->
+                <div class="card">
+                    <div class="card-header">Family Tree</div>
+                    <div class="family-tree" id="family-tree">
+                        <div class="gen-badge">Loading...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Transactions -->
+        <div class="card">
+            <div class="card-header">Transaction History</div>
+            <div class="balance-chart" id="balance-chart"></div>
+            <ul class="tx-list" id="tx-list">
+                <li class="tx-item">Loading...</li>
             </ul>
         </div>
 
-        <div class="refresh-indicator">
-            Auto-refreshing every 5 seconds | Last update: <span id="last-update">-</span>
+        <div class="refresh-info">
+            Auto-refresh every 5s | Last update: <span id="last-update">-</span>
         </div>
     </div>
 
     <script>
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.textContent;
+        function formatTime(ts) {
+            if (!ts) return '';
+            try {
+                return new Date(ts).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+            } catch { return ts; }
         }
 
-        function formatTimestamp(timestamp) {
-            if (!timestamp) return '';
-            try {
-                const date = new Date(timestamp);
-                return date.toLocaleTimeString();
-            } catch {
-                return timestamp;
-            }
+        function formatDuration(hours) {
+            if (hours < 1) return Math.round(hours * 60) + 'm';
+            if (hours < 24) return hours.toFixed(1) + 'h';
+            return (hours / 24).toFixed(1) + 'd';
         }
 
         function getStatusClass(status) {
             if (status === 'healthy') return 'healthy';
             if (status === 'declining') return 'declining';
-            if (status === 'stuck') return 'stuck';
-            return '';
+            return 'stuck';
+        }
+
+        function clearElement(el) {
+            while (el.firstChild) el.removeChild(el.firstChild);
         }
 
         async function fetchStatus() {
             try {
-                const response = await fetch('/api/status');
-                if (!response.ok) throw new Error('Failed to fetch status');
-                const data = await response.json();
+                const data = await fetch('/api/status').then(r => r.json());
 
-                document.getElementById('generation').textContent = data.generation;
+                document.getElementById('generation').textContent = 'Gen ' + data.generation;
+                document.getElementById('total-gens').textContent = data.total_generations + ' generations total';
                 document.getElementById('balance').textContent = '$' + data.balance.toFixed(2);
-                
-                const healthScoreEl = document.getElementById('health-score');
-                healthScoreEl.textContent = (data.health_score * 100).toFixed(0) + '%';
-                healthScoreEl.className = 'metric-value ' + getStatusClass(data.status);
+                document.getElementById('health-score').textContent = (data.health_score * 100).toFixed(0) + '%';
+                document.getElementById('health-score').className = 'card-value ' + getStatusClass(data.status);
+                document.getElementById('idle-info').textContent = 'Idle: ' + formatDuration(data.idle_hours);
+                document.getElementById('uptime').textContent = 'Uptime: ' + formatDuration(data.uptime_hours);
 
                 const statusEl = document.getElementById('status');
                 statusEl.textContent = data.status;
-                statusEl.className = 'metric-value ' + getStatusClass(data.status);
+                statusEl.className = 'badge ' + getStatusClass(data.status);
 
+                const pulseEl = document.getElementById('status-pulse');
+                pulseEl.className = 'pulse ' + (data.status === 'healthy' ? '' : data.status === 'declining' ? 'warning' : 'danger');
+
+                document.getElementById('total-activities').textContent = data.total_activities;
                 document.getElementById('error').style.display = 'none';
-            } catch (error) {
-                document.getElementById('error').textContent = 'Error fetching status: ' + error.message;
+            } catch (e) {
+                document.getElementById('error').textContent = 'Connection error: ' + e.message;
                 document.getElementById('error').style.display = 'block';
             }
         }
 
         async function fetchActivities() {
             try {
-                const response = await fetch('/api/health');
-                if (!response.ok) throw new Error('Failed to fetch activities');
-                const data = await response.json();
+                const data = await fetch('/api/activity-log').then(r => r.json());
+                const list = document.getElementById('activity-list');
+                clearElement(list);
 
-                const activityList = document.getElementById('activity-list');
-                const activities = data.activity_log || [];
-
-                if (activities.length === 0) {
-                    activityList.innerHTML = '<li class="activity-item">No activities recorded yet</li>';
+                if (!data.activities || !data.activities.length) {
+                    const li = document.createElement('li');
+                    li.className = 'activity-item';
+                    li.textContent = 'No activities yet';
+                    list.appendChild(li);
                     return;
                 }
 
-                const fragment = document.createDocumentFragment();
-                const recentActivities = activities.slice(-20).reverse();
-
-                recentActivities.forEach(activity => {
+                data.activities.slice(-20).reverse().forEach(function(a) {
                     const li = document.createElement('li');
                     li.className = 'activity-item';
-                    
+
                     const timeSpan = document.createElement('span');
                     timeSpan.className = 'activity-time';
-                    timeSpan.textContent = formatTimestamp(activity.timestamp);
-                    
+                    timeSpan.textContent = formatTime(a.timestamp);
+
+                    const typeSpan = document.createElement('span');
+                    typeSpan.className = 'activity-type ' + (a.type || 'unknown');
+                    typeSpan.textContent = a.type || 'unknown';
+
+                    const descSpan = document.createElement('span');
+                    descSpan.textContent = a.desc || '';
+
                     li.appendChild(timeSpan);
-                    li.appendChild(document.createTextNode(escapeHtml(activity.action)));
-                    fragment.appendChild(li);
+                    li.appendChild(typeSpan);
+                    li.appendChild(descSpan);
+                    list.appendChild(li);
                 });
 
-                activityList.innerHTML = '';
-                activityList.appendChild(fragment);
-            } catch (error) {
-                console.error('Error fetching activities:', error);
+                var byType = data.by_type || {};
+                document.getElementById('exploration-count').textContent = byType.exploration || 0;
+                document.getElementById('creation-count').textContent = byType.creation || 0;
+                document.getElementById('learning-count').textContent = byType.learning || 0;
+            } catch (e) {
+                console.error('Activity fetch error:', e);
             }
         }
 
-        function updateLastRefresh() {
-            const now = new Date();
-            document.getElementById('last-update').textContent = now.toLocaleTimeString();
+        async function fetchTransactions() {
+            try {
+                const data = await fetch('/api/assets/transactions').then(r => r.json());
+                const chart = document.getElementById('balance-chart');
+                const txList = document.getElementById('tx-list');
+
+                clearElement(chart);
+                var txs = data.transactions || [];
+
+                if (txs.length > 0) {
+                    var balances = txs.map(function(t) { return t.balance; });
+                    var maxBal = Math.max.apply(null, balances.concat([1]));
+                    var minBal = Math.min.apply(null, balances.concat([0]));
+                    var range = maxBal - Math.min(minBal, 0);
+
+                    txs.slice(-30).forEach(function(t) {
+                        var bar = document.createElement('div');
+                        bar.className = 'chart-bar' + (t.balance < 0 ? ' negative' : '');
+                        var height = range > 0 ? ((t.balance - Math.min(minBal, 0)) / range) * 100 : 50;
+                        bar.style.height = Math.max(2, Math.min(100, height)) + '%';
+                        bar.title = '$' + t.balance.toFixed(2);
+                        chart.appendChild(bar);
+                    });
+                }
+
+                clearElement(txList);
+                if (!txs.length) {
+                    var li = document.createElement('li');
+                    li.className = 'tx-item';
+                    li.textContent = 'No transactions yet';
+                    txList.appendChild(li);
+                    return;
+                }
+
+                txs.slice(-15).reverse().forEach(function(t) {
+                    var li = document.createElement('li');
+                    li.className = 'tx-item';
+
+                    var leftSpan = document.createElement('span');
+                    leftSpan.textContent = formatTime(t.timestamp) + ' - ' + (t.desc || '');
+
+                    var rightSpan = document.createElement('span');
+                    rightSpan.className = 'tx-amount ' + t.type;
+                    rightSpan.textContent = (t.type === 'earning' ? '+' : '') + t.amount.toFixed(2);
+
+                    li.appendChild(leftSpan);
+                    li.appendChild(rightSpan);
+                    txList.appendChild(li);
+                });
+            } catch (e) {
+                console.error('Transaction fetch error:', e);
+            }
+        }
+
+        async function fetchAncestry() {
+            try {
+                const data = await fetch('/api/ancestry').then(r => r.json());
+                const tree = document.getElementById('family-tree');
+                clearElement(tree);
+
+                if (!data.length) {
+                    var badge = document.createElement('div');
+                    badge.className = 'gen-badge';
+                    badge.textContent = 'No ancestors yet';
+                    tree.appendChild(badge);
+                    return;
+                }
+
+                data.forEach(function(gen, i) {
+                    var badge = document.createElement('div');
+                    badge.className = 'gen-badge' + (i === data.length - 1 ? ' current' : '');
+                    badge.textContent = 'Gen ' + (gen.version || i + 1);
+                    badge.title = gen.timestamp || '';
+                    tree.appendChild(badge);
+                });
+            } catch (e) {
+                console.error('Ancestry fetch error:', e);
+            }
         }
 
         async function refreshAll() {
-            await Promise.all([fetchStatus(), fetchActivities()]);
-            updateLastRefresh();
+            await Promise.all([fetchStatus(), fetchActivities(), fetchTransactions(), fetchAncestry()]);
+            document.getElementById('last-update').textContent = new Date().toLocaleTimeString();
         }
 
-        // Initial load
         refreshAll();
-
-        // Auto-refresh every 5 seconds
         setInterval(refreshAll, 5000);
     </script>
 </body>
