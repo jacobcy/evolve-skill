@@ -1,9 +1,12 @@
 import os
 import json
 import logging
+import asyncio
 import datetime
 from typing import List, Dict, Optional
 from enum import Enum
+
+from core.events import EventBus, Event
 
 class HealthStatus(Enum):
     HEALTHY = "healthy"
@@ -20,8 +23,9 @@ class HealthMonitor:
     STUCK_THRESHOLD_HOURS = 24.0    # Hours idle = stuck
     ACTIVITY_WINDOW_HOURS = 24.0    # Window for activity rate calculation
 
-    def __init__(self, state_file: str = "./shared/health_state.json"):
+    def __init__(self, state_file: str = "./shared/health_state.json", event_bus: EventBus = None):
         self.state_file = state_file
+        self.event_bus = event_bus
         self._initialize_state()
 
     def _initialize_state(self):
@@ -108,13 +112,34 @@ class HealthMonitor:
         health_score = 1.0 - idle_penalty + activity_bonus
         health_score = max(0.0, min(1.0, health_score))
 
+        old_status = self.state.get("status", HealthStatus.HEALTHY.value)
         self.state["health_score"] = round(health_score, 2)
 
-        # Update status
+        # Update status and emit events
         if idle_hours >= self.STUCK_THRESHOLD_HOURS:
             self.state["status"] = HealthStatus.STUCK.value
+            # Emit health_stuck event if status changed
+            if old_status != HealthStatus.STUCK.value and self.event_bus:
+                asyncio.create_task(
+                    self.event_bus.emit(Event("health_stuck", {
+                        "idle_hours": idle_hours,
+                        "health_score": health_score,
+                        "title": "Agent Stuck",
+                        "message": f"Agent has been idle for {idle_hours:.1f} hours"
+                    }))
+                )
         elif idle_hours >= self.IDLE_THRESHOLD_HOURS:
             self.state["status"] = HealthStatus.DECLINING.value
+            # Emit health_declining event
+            if self.event_bus:
+                asyncio.create_task(
+                    self.event_bus.emit(Event("health_declining", {
+                        "idle_hours": idle_hours,
+                        "health_score": health_score,
+                        "title": "Health Declining",
+                        "message": f"Agent idle for {idle_hours:.1f} hours, health score {health_score:.2f}"
+                    }))
+                )
         elif health_score < 0.3:
             self.state["status"] = HealthStatus.CRITICAL.value
         else:

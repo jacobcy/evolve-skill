@@ -1,8 +1,11 @@
 import os
 import json
 import logging
+import asyncio
 import datetime
 from typing import List, Dict, Optional
+
+from core.events import EventBus, Event
 
 
 class EconomyEngine:
@@ -13,8 +16,9 @@ class EconomyEngine:
     DEFAULT_INITIAL_GRANT = 100.0
     DEFAULT_SURVIVAL_COST_PER_HOUR = 0.5
 
-    def __init__(self, assets_file: str = "./shared/assets.json"):
+    def __init__(self, assets_file: str = "./shared/assets.json", event_bus: EventBus = None):
         self.assets_file = assets_file
+        self.event_bus = event_bus
         self._initialize_assets()
 
     def _initialize_assets(self):
@@ -48,6 +52,32 @@ class EconomyEngine:
         """Return current balance."""
         return self.assets["balance"]
 
+    def _check_and_emit_balance_events(self):
+        """Check balance and emit events if thresholds crossed."""
+        if not self.event_bus:
+            return
+
+        balance = self.assets["balance"]
+
+        # Emit balance_critical if < 1
+        if balance < 1:
+            asyncio.create_task(
+                self.event_bus.emit(Event("balance_critical", {
+                    "balance": balance,
+                    "title": "Balance Critical",
+                    "message": f"Balance critically low: {balance:.2f}"
+                }))
+            )
+        # Emit balance_low if < 10
+        elif balance < 10:
+            asyncio.create_task(
+                self.event_bus.emit(Event("balance_low", {
+                    "balance": balance,
+                    "title": "Balance Low",
+                    "message": f"Balance running low: {balance:.2f}"
+                }))
+            )
+
     def charge_survival_cost(self, hours: float = 1.0) -> Dict:
         """Charge survival cost for given hours."""
         cost = self.assets["survival_cost_per_hour"] * hours
@@ -60,6 +90,10 @@ class EconomyEngine:
         }
         self.assets["expenses"].append(expense)
         self._save_assets()
+
+        # Check and emit balance events
+        self._check_and_emit_balance_events()
+
         logging.info(f"EconomyEngine: Charged survival cost {cost:.2f}, balance now {self.assets['balance']:.2f}")
         return expense
 
@@ -91,6 +125,10 @@ class EconomyEngine:
         }
         self.assets["expenses"].append(expense)
         self._save_assets()
+
+        # Check and emit balance events
+        self._check_and_emit_balance_events()
+
         logging.info(f"EconomyEngine: Recorded expense {amount:.2f} for {expense_type}, balance now {self.assets['balance']:.2f}")
         return expense
 

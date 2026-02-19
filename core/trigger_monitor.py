@@ -1,8 +1,11 @@
 import os
 import json
+import asyncio
 import datetime
 import logging
 from typing import Optional
+
+from core.events import EventBus, Event
 
 class TriggerMonitor:
     """
@@ -10,10 +13,12 @@ class TriggerMonitor:
     Persists state to survive container restarts.
     """
     def __init__(self, state_file: str = "./shared/trigger_state.json",
-                 age_threshold_days: int = 7, fail_threshold: int = 10):
+                 age_threshold_days: int = 7, fail_threshold: int = 10,
+                 event_bus: EventBus = None):
         self.state_file = state_file
         self.age_threshold_days = age_threshold_days
         self.fail_threshold = fail_threshold
+        self.event_bus = event_bus
         self._load_state()
 
     def _load_state(self):
@@ -49,14 +54,46 @@ class TriggerMonitor:
         age = datetime.datetime.now() - self.start_time
         if age.days >= self.age_threshold_days:
             logging.info(f"Trigger: Natural life reached ({age.days} days)")
+            if self.event_bus:
+                asyncio.create_task(
+                    self.event_bus.emit(Event("evolution_triggered", {
+                        "reason": "time",
+                        "age_days": age.days,
+                        "threshold_days": self.age_threshold_days,
+                        "title": "Evolution Triggered",
+                        "message": f"Evolution triggered: reached {age.days} days"
+                    }))
+                )
             return True
 
         # 2. Survival Pressure
         if self.error_count >= self.fail_threshold:
             logging.info(f"Trigger: Survival pressure ({self.error_count} failures)")
+            if self.event_bus:
+                asyncio.create_task(
+                    self.event_bus.emit(Event("evolution_triggered", {
+                        "reason": "errors",
+                        "error_count": self.error_count,
+                        "fail_threshold": self.fail_threshold,
+                        "title": "Evolution Triggered",
+                        "message": f"Evolution triggered: {self.error_count} failures"
+                    }))
+                )
             return True
 
         return False
+
+    def emit_evolution_trigger(self, reason: str, **extra_data):
+        """Emit evolution_triggered event for external reasons."""
+        if self.event_bus:
+            asyncio.create_task(
+                self.event_bus.emit(Event("evolution_triggered", {
+                    "reason": reason,
+                    "title": "Evolution Triggered",
+                    "message": f"Evolution triggered: {reason}",
+                    **extra_data
+                }))
+            )
 
     def record_failure(self):
         self.error_count += 1

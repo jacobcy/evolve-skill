@@ -3,17 +3,24 @@ import os
 import argparse
 import logging
 import time
+import asyncio
+
 from core.genetic_extractor import GeneticExtractor
 from core.docker_spawner import DockerSpawner
 from core.trigger_monitor import TriggerMonitor
 from core.handover_manager import HandoverManager
 from core.economy_engine import EconomyEngine
 from core.health_monitor import HealthMonitor
+from core.events import EventBus
+from core.notifier import NotificationDispatcher
+from core.config import load_notifications_config
+
 
 def setup_logging():
     logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
-def main():
+
+async def main():
     parser = argparse.ArgumentParser(description="OpenClaw Digital Life Evolution Controller")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--version", type=int, default=int(os.getenv("OPENCLAW_VERSION", 1)))
@@ -33,15 +40,56 @@ def main():
     shared_dir = "./shared"
     workspace_root = os.path.dirname(os.path.abspath(project_dir))
 
-    # Initialize components
+    # Initialize EventBus
+    event_bus = EventBus()
+    logging.info("EventBus initialized")
+
+    # Initialize NotificationDispatcher from config
+    notification_config_path = os.path.join(config_path, "notifications.yaml")
+    if os.path.exists(notification_config_path):
+        notification_config_obj = load_notifications_config(notification_config_path)
+        notification_config = {}
+        if notification_config_obj.webhook.get("enabled"):
+            notification_config["webhook"] = {
+                "url": notification_config_obj.webhook.get("url"),
+                "headers": notification_config_obj.webhook.get("headers"),
+                "timeout": notification_config_obj.webhook.get("timeout", 10.0)
+            }
+        if notification_config_obj.telegram.get("enabled"):
+            notification_config["telegram"] = {
+                "bot_token": notification_config_obj.telegram.get("bot_token"),
+                "chat_id": notification_config_obj.telegram.get("chat_id"),
+                "timeout": notification_config_obj.telegram.get("timeout", 10.0)
+            }
+    else:
+        notification_config = {}
+
+    notification_dispatcher = NotificationDispatcher(
+        event_bus=event_bus,
+        config=notification_config,
+        rate_limit_minutes=5
+    )
+    await notification_dispatcher.start()
+    logging.info("NotificationDispatcher started")
+
+    # Initialize components with EventBus
     extractor = GeneticExtractor(config_path, skills_path, env_path, log_path, output_dir, workspace_root=workspace_root)
     spawner = DockerSpawner()
-    monitor = TriggerMonitor(state_file=os.path.join(shared_dir, "trigger_state.json"))
+    monitor = TriggerMonitor(
+        state_file=os.path.join(shared_dir, "trigger_state.json"),
+        event_bus=event_bus
+    )
     manager = HandoverManager(extractor, spawner, project_dir)
 
-    # New Digital Life components
-    economy = EconomyEngine(assets_file=os.path.join(shared_dir, "assets.json"))
-    health = HealthMonitor(state_file=os.path.join(shared_dir, "health_state.json"))
+    # Digital Life components with EventBus
+    economy = EconomyEngine(
+        assets_file=os.path.join(shared_dir, "assets.json"),
+        event_bus=event_bus
+    )
+    health = HealthMonitor(
+        state_file=os.path.join(shared_dir, "health_state.json"),
+        event_bus=event_bus
+    )
 
     # Integrity components
     from core.integrity_checker import IntegrityChecker
@@ -71,6 +119,7 @@ def main():
             if health.should_trigger_evolution():
                 should_evolve = True
                 evolve_reason = "stuck"
+                monitor.emit_evolution_trigger("stuck", idle_hours=health.get_idle_hours())
 
             # Bankruptcy trigger
             if economy.check_bankruptcy():
@@ -78,11 +127,13 @@ def main():
                 if bankruptcy_hours >= 24:
                     should_evolve = True
                     evolve_reason = "bankruptcy"
+                    monitor.emit_evolution_trigger("bankruptcy", bankruptcy_hours=bankruptcy_hours)
 
             # Force flag
             if args.force:
                 should_evolve = True
                 evolve_reason = "forced"
+                monitor.emit_evolution_trigger("forced")
 
             if should_evolve:
                 logging.info(f"Evolution triggered: {evolve_reason}")
@@ -90,11 +141,13 @@ def main():
                 # Integrity checks
                 if not checker.check_all():
                     logging.error("Evolution aborted: Integrity check failed")
+                    await notification_dispatcher.stop()
                     sys.exit(1)
 
                 anchor_genes = anchor.load_anchor()
                 if not anchor.validate_integrity(anchor_genes):
                     logging.error("Evolution aborted: Truth Anchor breach")
+                    await notification_dispatcher.stop()
                     sys.exit(1)
 
                 try:
@@ -103,9 +156,13 @@ def main():
                     health_summary = health.prepare_for_next_generation()
 
                     manager.evolve(current_v=args.version, image=args.image)
+
+                    # Stop notification dispatcher before exit
+                    await notification_dispatcher.stop()
                     break  # Exit after evolution
                 except Exception as e:
                     logging.error(f"Evolution failed: {str(e)}")
+                    await notification_dispatcher.stop()
                     sys.exit(1)
 
             # Sleep until next check
@@ -113,6 +170,8 @@ def main():
 
     except KeyboardInterrupt:
         logging.info("Shutting down...")
+        await notification_dispatcher.stop()
+
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
