@@ -19,6 +19,7 @@ COPY main.py .
 COPY shared/ ./shared/
 COPY templates/ ./templates/
 COPY bootstrapper/ ./bootstrapper/
+COPY scripts/ ./scripts/
 
 # Create necessary directories
 RUN mkdir -p /app/logs /app/dna_tmp /app/project
@@ -37,5 +38,6 @@ ENV SURVIVAL_COST_PER_HOUR=0.5
 ENV EVOLUTION_DAYS=7
 ENV NOTIFICATIONS_ENABLED=false
 
-# Run main application
-CMD ["python", "-m", "uvicorn", "dashboard.main:app", "--host", "0.0.0.0", "--port", "8000"] & python main.py
+# Run main application with startup script
+RUN chmod +x ./scripts/start.sh
+CMD ["./scripts/start.sh"]
