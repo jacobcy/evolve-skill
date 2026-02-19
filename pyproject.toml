@@ -1,0 +1,10 @@
+[project]
+name = "openclaw-evolve"
+version = "0.1.0"
+description = "Experimental digital life system with self-evolving AI agents"
+requires-python = ">=3.12"
+dependencies = [
+    "docker>=6.0.0",
+    "fastapi>=0.100.0",
+    "uvicorn>=0.23.0",
+]
