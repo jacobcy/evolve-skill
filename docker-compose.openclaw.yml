@@ -1,0 +1,22 @@
+version: "3.8"
+
+services:
+  openclaw:
+    image: openclaw:latest  # 替换为实际的 OpenClaw 镜像
+    container_name: openclaw
+    restart: unless-stopped
+    networks:
+      - openclaw-network
+    volumes:
+      - openclaw_data:/app/project
+    environment:
+      # MCP 配置 - 连接 evolve-skill
+      - MCP_EVOLVE_SKILL_URL=http://evolve-skill:8000
+    # 根据实际 OpenClaw 配置调整
+
+networks:
+  openclaw-network:
+    external: true  # 使用已创建的网络
+
+volumes:
+  openclaw_data:
