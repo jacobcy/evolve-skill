@@ -196,6 +196,77 @@ services:
 
 ---
 
+## Aliyun / Remote Server Deployment
+
+For servers with limited network access (e.g., Aliyun in China), build locally and transfer:
+
+```bash
+# 1. Build locally (specify platform for Linux servers)
+docker build --platform linux/amd64 -t evolve-skill:latest .
+
+# 2. Save image to file
+docker save evolve-skill:latest | gzip > evolve-skill.tar.gz
+
+# 3. Transfer to server
+scp evolve-skill.tar.gz user@server:~/
+
+# 4. Load and run on server
+ssh user@server "docker load -i ~/evolve-skill.tar.gz"
+ssh user@server "docker run -d --name evolve-skill -p 8000:8000 ..."
+```
+
+---
+
+## OpenClaw Integration
+
+evolve-skill integrates with OpenClaw via **Skills** system.
+
+### 1. Create Shared Network
+
+```bash
+docker network create openclaw-network
+docker network connect openclaw-network openclaw-gateway
+docker network connect openclaw-network evolve-skill
+```
+
+### 2. Deploy Skill
+
+```bash
+# Copy skill to OpenClaw container
+docker cp ./skills/evolve-skill openclaw-gateway:/usr/local/lib/node_modules/openclaw/skills/
+docker restart openclaw-gateway
+```
+
+### 3. Connect to OpenClaw
+
+```bash
+# Connect with token authentication
+docker exec -it openclaw-gateway openclaw tui \
+  --url ws://127.0.0.1:18789 \
+  --token openclaw-evolve-token
+```
+
+### API Endpoints
+
+evolve-skill exposes HTTP endpoints for monitoring:
+
+| Endpoint | Description |
+|----------|-------------|
+| `/api/status` | Current status (balance, health, generation) |
+| `/api/health` | Detailed health metrics |
+| `/api/assets` | Financial state and transactions |
+| `/api/ancestry` | Generation history |
+
+---
+
+## Documentation
+
+- **[DEPLOYMENT.md](docs/DEPLOYMENT.md)** - Complete deployment guide
+- **[NOTIFICATIONS.md](docs/NOTIFICATIONS.md)** - Notification system details
+- **[architecture_design.md](docs/architecture_design.md)** - System architecture
+
+---
+
 ## Development
 
 ### Running Tests
