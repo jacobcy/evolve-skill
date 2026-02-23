@@ -4,7 +4,7 @@ WORKDIR /app
 
 # Install Python dependencies (no apt packages needed)
 COPY pyproject.toml .
-RUN pip install --no-cache-dir docker fastapi uvicorn pyyaml httpx
+RUN pip install --no-cache-dir docker fastapi uvicorn pyyaml httpx websockets
 
 # Copy application code
 COPY core/ ./core/
@@ -19,8 +19,8 @@ COPY scripts/ ./scripts/
 # Create necessary directories
 RUN mkdir -p /app/logs /app/dna_tmp /app/project
 
-# Expose dashboard port
-EXPOSE 8000
+# Expose ports
+EXPOSE 8000 9001
 
 # Health check (using Python instead of curl)
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \

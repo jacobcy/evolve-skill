@@ -19,6 +19,64 @@
 
 ---
 
+## MCP Server
+
+evolve-skill includes an **MCP (Model Context Protocol) WebSocket server** that provides evolution management tools for OpenClaw Agent.
+
+### Ports
+- **Dashboard**: `8000` (HTTP)
+- **MCP WebSocket**: `9001` (WebSocket)
+
+### Available Tools
+
+| Tool | Description |
+|------|-------------|
+| `trigger_evolution` | Trigger OpenClaw Agent evolution immediately |
+| `get_health_status` | Get current health status including score and metrics |
+| `get_ancestry` | Get complete ancestry history of all generations |
+
+### Connecting OpenClaw Agent
+
+OpenClaw Agent can connect to the MCP server using WebSocket:
+
+```python
+import websockets
+import json
+
+async def connect_to_mcp():
+    async with websockets.connect("wss://your-domain.com:9001") as ws:
+        # Initialize
+        await ws.send(json.dumps({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2024-11-05",
+                "capabilities": {},
+                "clientInfo": {"name": "openclaw-agent", "version": "1.0.0"}
+            }
+        }))
+
+        # Get tools
+        await ws.send(json.dumps({
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/list"
+        }))
+```
+
+### Environment Variables
+
+Set the MCP URL in OpenClaw Agent:
+
+```bash
+export OPENCLAW_MCP_URL=wss://your-domain.com:9001
+```
+
+See [docs/mcp-protocol.md](docs/mcp-protocol.md) for complete protocol documentation.
+
+---
+
 ## Digital Life System
 
 This project includes a **Digital Life System** - an experimental framework for creating self-evolving AI agents with economic pressure and generational learning.
