@@ -54,8 +54,9 @@ async def test_call_tool_success():
 
     # Mock websocket
     class MockWebSocket:
-        async def send_json(self, data):
-            self.sent_data = data
+        async def send(self, data):
+            import json
+            self.sent_data = json.loads(data)
 
     ws = MockWebSocket()
     await server.call_tool(ws, 1, {"name": "dummy_tool", "arguments": {}})
@@ -71,8 +72,9 @@ async def test_call_tool_not_found():
     server = MCPServer(host="127.0.0.1", port=9999)
 
     class MockWebSocket:
-        async def send_json(self, data):
-            self.sent_data = data
+        async def send(self, data):
+            import json
+            self.sent_data = json.loads(data)
 
     ws = MockWebSocket()
     await server.call_tool(ws, 1, {"name": "nonexistent", "arguments": {}})

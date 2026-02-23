@@ -14,7 +14,8 @@ from core.health_monitor import HealthMonitor
 from core.events import EventBus
 from core.notifier import NotificationDispatcher
 from core.config import load_notifications_config
-
+from core.mcp_server import MCPServer
+from core.mcp_tools import TriggerEvolutionTool, GetHealthStatusTool, GetAncestryTool
 
 def setup_logging():
     logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -97,6 +98,16 @@ async def main():
     checker = IntegrityChecker()
     anchor = TruthAnchor(os.path.join(shared_dir, "anchor_genes.json"))
 
+    force_event = asyncio.Event()
+
+    # Start MCP Server
+    mcp_server = MCPServer(host="0.0.0.0", port=9001)
+    mcp_server.register_tool(TriggerEvolutionTool(force_event=force_event, trigger_monitor=monitor))
+    mcp_server.register_tool(GetHealthStatusTool(health_monitor=health))
+    mcp_server.register_tool(GetAncestryTool(ancestry_file=os.path.join(shared_dir, "ancestry.json")))
+
+    mcp_task = asyncio.create_task(mcp_server.start())
+
     logging.info(f"=== Digital Life System v{args.version} ===")
     logging.info(f"Balance: {economy.get_balance():.2f} | Health: {health.get_status()['health_score']:.2f}")
 
@@ -129,8 +140,8 @@ async def main():
                     evolve_reason = "bankruptcy"
                     monitor.emit_evolution_trigger("bankruptcy", bankruptcy_hours=bankruptcy_hours)
 
-            # Force flag
-            if args.force:
+            # Force flag from args OR from MCP Tool Event
+            if args.force or force_event.is_set():
                 should_evolve = True
                 evolve_reason = "forced"
                 monitor.emit_evolution_trigger("forced")
@@ -158,18 +169,24 @@ async def main():
                     manager.evolve(current_v=args.version, image=args.image)
 
                     # Stop notification dispatcher before exit
+                    mcp_task.cancel() # Make sure to cancel server loop
                     await notification_dispatcher.stop()
                     break  # Exit after evolution
                 except Exception as e:
                     logging.error(f"Evolution failed: {str(e)}")
+                    mcp_task.cancel()
                     await notification_dispatcher.stop()
                     sys.exit(1)
 
-            # Sleep until next check
-            time.sleep(args.interval)
+            # Replaces time.sleep(args.interval)
+            try:
+                await asyncio.wait_for(force_event.wait(), timeout=args.interval)
+            except asyncio.TimeoutError:
+                pass # Interval elapsed naturally
 
     except KeyboardInterrupt:
         logging.info("Shutting down...")
+        mcp_task.cancel()
         await notification_dispatcher.stop()
 
 

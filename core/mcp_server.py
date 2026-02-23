@@ -49,7 +49,7 @@ class MCPServer:
         self.tools.append(tool)
         logger.info(f"Registered tool: {tool.name()}")
 
-    async def handle_client(self, websocket, path):
+    async def handle_client(self, websocket):
         """Handle WebSocket client connection."""
         self.clients.add(websocket)
         client_info = f"{websocket.remote_address}" if hasattr(websocket, 'remote_address') else "unknown"
@@ -101,7 +101,7 @@ class MCPServer:
                 }
             }
         }
-        await websocket.send_json(response)
+        await websocket.send(json.dumps(response))
 
     async def send_tools_list(self, websocket, msg_id):
         """Send list of available tools."""
@@ -116,7 +116,7 @@ class MCPServer:
             "id": msg_id,
             "result": {"tools": tools}
         }
-        await websocket.send_json(response)
+        await websocket.send(json.dumps(response))
 
     async def send_resources_list(self, websocket, msg_id):
         """Send empty resources list."""
@@ -125,7 +125,7 @@ class MCPServer:
             "id": msg_id,
             "result": {"resources": []}
         }
-        await websocket.send_json(response)
+        await websocket.send(json.dumps(response))
 
     async def send_error(self, websocket, msg_id, code: int, message: str):
         """Send JSON-RPC error."""
@@ -137,7 +137,7 @@ class MCPServer:
                 "message": message
             }
         }
-        await websocket.send_json(response)
+        await websocket.send(json.dumps(response))
 
     async def call_tool(self, websocket, msg_id, params: dict):
         """Execute a tool call."""
@@ -162,7 +162,7 @@ class MCPServer:
                     }]
                 }
             }
-            await websocket.send_json(response)
+            await websocket.send(json.dumps(response))
             logger.info(f"Tool executed: {tool_name}")
         except Exception as e:
             logger.error(f"Tool execution error: {e}")

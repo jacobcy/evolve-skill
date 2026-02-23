@@ -30,6 +30,17 @@ async def test_trigger_evolution_tool_execute():
 
 
 @pytest.mark.asyncio
+async def test_trigger_evolution_tool_sets_force_event():
+    import asyncio
+    force_event = asyncio.Event()
+    tool = TriggerEvolutionTool(force_event=force_event)
+    result = await tool.execute(force=True)
+    
+    assert force_event.is_set() is True
+    assert result["success"] == True
+
+
+@pytest.mark.asyncio
 async def test_get_health_status_tool_metadata():
     tool = GetHealthStatusTool()
     assert tool.name() == "get_health_status"

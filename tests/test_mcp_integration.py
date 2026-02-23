@@ -22,7 +22,8 @@ from core.mcp_tools import TriggerEvolutionTool, GetHealthStatusTool, GetAncestr
 
 async def main():
     server = MCPServer(host='127.0.0.1', port=19999)
-    server.register_tool(TriggerEvolutionTool())
+    force_event = asyncio.Event()
+    server.register_tool(TriggerEvolutionTool(force_event=force_event))
     server.register_tool(GetHealthStatusTool())
     server.register_tool(GetAncestryTool())
     await server.start()
