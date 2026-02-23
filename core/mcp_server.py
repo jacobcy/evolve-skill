@@ -46,3 +46,93 @@ class MCPServer:
         """Register a tool."""
         self.tools.append(tool)
         logger.info(f"Registered tool: {tool.name()}")
+
+    async def handle_client(self, websocket, path):
+        """Handle WebSocket client connection."""
+        self.clients.add(websocket)
+        client_info = f"{websocket.remote_address}" if hasattr(websocket, 'remote_address') else "unknown"
+        logger.info(f"Client connected: {client_info}")
+
+        try:
+            async for message in websocket:
+                try:
+                    data = json.loads(message) if isinstance(message, str) else message
+                    await self.process_message(websocket, data)
+                except json.JSONDecodeError as e:
+                    await self.send_error(websocket, -32700, "Parse error")
+                    logger.error(f"JSON decode error: {e}")
+                except Exception as e:
+                    logger.error(f"Message processing error: {e}")
+        finally:
+            self.clients.remove(websocket)
+            logger.info(f"Client disconnected: {client_info}")
+
+    async def process_message(self, websocket, data: dict):
+        """Process incoming JSON-RPC message."""
+        method = data.get("method")
+        msg_id = data.get("id")
+
+        if method == "initialize":
+            await self.handle_initialize(websocket, msg_id, data.get("params", {}))
+        elif method == "tools/list":
+            await self.send_tools_list(websocket, msg_id)
+        elif method == "tools/call":
+            await self.call_tool(websocket, msg_id, data.get("params", {}))
+        elif method == "resources/list":
+            await self.send_resources_list(websocket, msg_id)
+        else:
+            await self.send_error(websocket, msg_id, -32601, "Method not found")
+
+    async def handle_initialize(self, websocket, msg_id, params: dict):
+        """Handle initialize request."""
+        client_info = params.get("clientInfo", {})
+        logger.info(f"Initialize from client: {client_info.get('name', 'unknown')}")
+
+        response = {
+            "jsonrpc": "2.0",
+            "id": msg_id,
+            "result": {
+                "name": "evolve-skill",
+                "version": "1.0.0",
+                "capabilities": {
+                    "tools": {"listChanged": True}
+                }
+            }
+        }
+        await websocket.send_json(response)
+
+    async def send_tools_list(self, websocket, msg_id):
+        """Send list of available tools."""
+        tools = [{
+            "name": tool.name(),
+            "description": tool.description(),
+            "inputSchema": tool.input_schema()
+        } for tool in self.tools]
+
+        response = {
+            "jsonrpc": "2.0",
+            "id": msg_id,
+            "result": {"tools": tools}
+        }
+        await websocket.send_json(response)
+
+    async def send_resources_list(self, websocket, msg_id):
+        """Send empty resources list."""
+        response = {
+            "jsonrpc": "2.0",
+            "id": msg_id,
+            "result": {"resources": []}
+        }
+        await websocket.send_json(response)
+
+    async def send_error(self, websocket, msg_id, code: int, message: str):
+        """Send JSON-RPC error."""
+        response = {
+            "jsonrpc": "2.0",
+            "id": msg_id,
+            "error": {
+                "code": code,
+                "message": message
+            }
+        }
+        await websocket.send_json(response)
