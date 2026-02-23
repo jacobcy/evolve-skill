@@ -5,6 +5,8 @@ import logging
 from typing import Any, Dict, List
 from abc import ABC, abstractmethod
 
+import websockets
+
 logger = logging.getLogger(__name__)
 
 
@@ -165,3 +167,10 @@ class MCPServer:
         except Exception as e:
             logger.error(f"Tool execution error: {e}")
             await self.send_error(websocket, msg_id, -32603, f"Tool execution error: {str(e)}")
+
+    async def start(self):
+        """Start the WebSocket server."""
+        logger.info(f"MCP Server starting on ws://{self.host}:{self.port}")
+        async with websockets.serve(self.handle_client, self.host, self.port):
+            logger.info(f"MCP Server running on ws://{self.host}:{self.port}")
+            await asyncio.Future()  # Run forever
