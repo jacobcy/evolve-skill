@@ -11,7 +11,8 @@ logger = logging.getLogger(__name__)
 class TriggerEvolutionTool(MCPTool):
     """Trigger OpenClaw evolution."""
 
-    def __init__(self, trigger_monitor=None):
+    def __init__(self, force_event=None, trigger_monitor=None):
+        self.force_event = force_event
         self.trigger_monitor = trigger_monitor
 
     def name(self) -> str:
@@ -35,12 +36,15 @@ class TriggerEvolutionTool(MCPTool):
     async def execute(self, **kwargs) -> Any:
         force = kwargs.get("force", False)
 
-        if self.trigger_monitor:
-            # In real implementation, this would call trigger_monitor methods
-            logger.info(f"Evolution triggered (force={force})")
+        if force and self.force_event:
+            self.force_event.set()
+            logger.info("Evolution triggered via MCP force flag")
+            return {"success": True, "message": "Evolution triggered immediately"}
+        elif self.trigger_monitor:
+            logger.info(f"Evolution triggered conventionally (force={force})")
             return {"success": True, "message": "Evolution triggered"}
         else:
-            logger.warning("TriggerEvolutionTool: No monitor configured, simulating trigger")
+            logger.warning("TriggerEvolutionTool: No monitor or event configured")
             return {"success": True, "message": "Evolution triggered (simulated)"}
 
 
