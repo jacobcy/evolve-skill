@@ -136,3 +136,32 @@ class MCPServer:
             }
         }
         await websocket.send_json(response)
+
+    async def call_tool(self, websocket, msg_id, params: dict):
+        """Execute a tool call."""
+        tool_name = params.get("name")
+        arguments = params.get("arguments", {})
+
+        tool = next((t for t in self.tools if t.name() == tool_name), None)
+
+        if not tool:
+            await self.send_error(websocket, msg_id, -32602, f"Tool not found: {tool_name}")
+            return
+
+        try:
+            result = await tool.execute(**arguments)
+            response = {
+                "jsonrpc": "2.0",
+                "id": msg_id,
+                "result": {
+                    "content": [{
+                        "type": "text",
+                        "text": json.dumps(result)
+                    }]
+                }
+            }
+            await websocket.send_json(response)
+            logger.info(f"Tool executed: {tool_name}")
+        except Exception as e:
+            logger.error(f"Tool execution error: {e}")
+            await self.send_error(websocket, msg_id, -32603, f"Tool execution error: {str(e)}")
